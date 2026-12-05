@@ -1,0 +1,26 @@
+{
+  "first_result_seconds": 0.03154337499290705,
+  "total_seconds": 0.1903073329012841,
+  "cancelled": false,
+  "providers": {
+    "error": {
+      "status": "error",
+      "seconds": 0.0219
+    },
+    "fast": {
+      "status": "ok",
+      "seconds": 0.0313
+    },
+    "slow": {
+      "status": "timeout",
+      "seconds": 0.1899
+    }
+  },
+  "unstarted": 0,
+  "peak_python_bytes": 22766,
+  "cancel_elapsed_seconds": 0.050287249963730574,
+  "cancel_request_to_return_seconds": 2.8165988624095917e-05,
+  "cache_hits": 100,
+  "cache_lookups": 100,
+  "error_rate": 0.6666666666666666
+}

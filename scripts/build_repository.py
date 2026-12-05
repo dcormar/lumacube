@@ -1,0 +1,30 @@
+"""Build Kodi's repository index, checksum, add-on ZIP and bootstrap ZIP."""
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile, ZIP_DEFLATED
+
+root = Path(__file__).resolve().parents[1]
+addon = root/'plugin.video.lumacube'
+repo = root/'repository.lumacube'
+index = root/'kodi-repo'
+release = index/'plugin.video.lumacube'
+release.mkdir(parents=True, exist_ok=True)
+subprocess.run([sys.executable,str(root/'scripts/build.py')],check=True)
+version = ET.parse(addon/'addon.xml').getroot().get('version')
+source = root/'dist'/('plugin.video.lumacube-%s.zip' % version)
+shutil.copy2(source,release/source.name)
+contents = b'<?xml version="1.0" encoding="UTF-8"?>\n<addons>\n' + (addon/'addon.xml').read_bytes().split(b'?>',1)[-1].strip() + b'\n</addons>\n'
+ET.fromstring(contents)
+(index/'addons.xml').write_bytes(contents)
+(index/'addons.xml.md5').write_text(hashlib.md5(contents).hexdigest(),encoding='ascii')
+repo_version = ET.parse(repo/'addon.xml').getroot().get('version')
+bootstrap = root/'dist'/('repository.lumacube-%s.zip' % repo_version)
+with ZipFile(bootstrap,'w',ZIP_DEFLATED) as z:
+    for path in sorted(repo.rglob('*')):
+        if path.is_file(): z.write(path,path.relative_to(root))
+shutil.copy2(bootstrap,index/bootstrap.name)
+print(bootstrap)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="repository.lumacube" name="LumaCube Repository" version="0.2.0" provider-name="dcormar">
+  <extension point="xbmc.addon.repository" name="LumaCube Repository">
+    <dir minversion="19.0.0">
+      <info compressed="false">https://raw.githubusercontent.com/dcormar/lumacube/main/kodi-repo/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/dcormar/lumacube/main/kodi-repo/addons.xml.md5</checksum>
+      <datadir>https://raw.githubusercontent.com/dcormar/lumacube/main/kodi-repo/</datadir>
+      <hashes>false</hashes>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="es_ES">Repositorio del complemento LumaCube</summary>
+    <description lang="es_ES">Instalación y actualizaciones de LumaCube.</description>
+    <platform>all</platform><license>MIT</license>
+  </extension>
+</addon>

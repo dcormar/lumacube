@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addons>
+<addon id="plugin.video.lumacube" name="LumaCube" version="0.2.0" provider-name="LumaCube">
+  <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+  <extension point="xbmc.python.pluginsource" library="default.py"><provides>video</provides></extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="es_ES">Catálogo rápido y biblioteca personal</summary>
+    <description lang="es_ES">Busca películas y series en TMDB y en tu biblioteca de Kodi. TMDB proporciona metadatos, no vídeos.</description>
+    <platform>all</platform><license>MIT</license>
+  </extension>
+</addon>
+</addons>

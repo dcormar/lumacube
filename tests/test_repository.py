@@ -1,0 +1,25 @@
+import hashlib
+from pathlib import Path
+import unittest
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+ROOT=Path(__file__).resolve().parents[1]
+class RepositoryTests(unittest.TestCase):
+    def test_repository_has_valid_feed_and_zip(self):
+        repo=ROOT/'kodi-repo'
+        data=(repo/'addons.xml').read_bytes()
+        self.assertEqual((repo/'addons.xml.md5').read_text(),hashlib.md5(data).hexdigest())
+        addon=ET.fromstring(data).find('addon')
+        self.assertEqual(addon.attrib['id'],'plugin.video.lumacube')
+        archive=repo/'plugin.video.lumacube'/('plugin.video.lumacube-%s.zip' % addon.attrib['version'])
+        with ZipFile(archive) as z:
+            self.assertIsNone(z.testzip())
+            self.assertIn('plugin.video.lumacube/resources/lib/lumacube/accounts.py',z.namelist())
+            self.assertIn('plugin.video.lumacube/resources/media/tmdb-logo.svg',z.namelist())
+    def test_bootstrap_index_urls(self):
+        xml=ET.parse(ROOT/'repository.lumacube'/'addon.xml')
+        block=xml.find('.//extension[@point="xbmc.addon.repository"]/dir')
+        self.assertIsNotNone(block)
+        for name in ('info','checksum','datadir'):
+            self.assertTrue(block.find(name).text.startswith('https://raw.githubusercontent.com/dcormar/lumacube/main/kodi-repo/'))
