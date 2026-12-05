@@ -32,7 +32,7 @@ python3 scripts/build_repository.py
 python3 -m unittest discover -s tests -v
 ```
 
-`scripts/build_repository.py` genera el ZIP del addon, `addons.xml`, su checksum y el ZIP del repositorio. Al publicar una versión, incrementar la versión del addon y mantener sincronizado `scripts/build.py`. `./scripts/adb-install.sh` copia el ZIP del addon a Download mediante ADB; `./scripts/adb-debug.sh` muestra el log de Kodi. No se incluyen credenciales. Consulte [arquitectura](ARCHITECTURE.md), [plan](ROADMAP.md) y [progreso](PROGRESS.md).
+`scripts/build_repository.py` genera el ZIP del addon, `addons.xml`, su checksum y el ZIP del repositorio. Al publicar una versión, incrementar la versión del addon y ejecutar el generador. `./scripts/adb-install.sh` copia el ZIP del addon a Download mediante ADB; `./scripts/adb-debug.sh` muestra el log de Kodi. No se incluyen credenciales. Consulte [arquitectura](ARCHITECTURE.md), [plan](ROADMAP.md) y [progreso](PROGRESS.md).
 
 Objetivo de compatibilidad: Kodi 20/21 y Fire TV Cube, sin certificación ni pruebas físicas todavía. Una cancelación no puede terminar a la fuerza un hilo Python no cooperativo; Kodi y cada skin determinan cuándo se muestran resultados progresivos.
 

@@ -6,8 +6,10 @@ Preparado un repositorio Kodi para GitHub, generador de índice/checksum y ZIP v
 
 ## Pruebas
 
-Python local: 18 pruebas unitarias/de integración simulada, incluidas pendientes, caducidad/cancelación, refresco, permisos de archivo, lista de Trakt y estructura del repositorio. Se ejecuta `scripts/build_repository.py` antes de las pruebas de paquete. No se han usado cuentas de usuario reales y no se ha probado GUI en Kodi. Python y servicios simulados no prueban comportamiento en Fire TV. El benchmark de la versión anterior permanece en `benchmarks/latest.json` y no compara con Alfa.
+Python local: 18 pruebas unitarias/de integración simulada, incluidas estado pendiente/cancelación, refresco, permisos de archivo, lista de Trakt y estructura del repositorio. Se ejecuta `scripts/build_repository.py` antes de las pruebas de paquete. No se han usado cuentas de usuario reales y no se ha probado GUI en Kodi. Python y servicios simulados no prueban comportamiento en Fire TV. El benchmark de la versión anterior permanece en `benchmarks/latest.json` y no compara con Alfa.
 
 ## Pendiente
 
 No hay resolución ni reproducción de enlaces de AllDebrid/Real-Debrid; tampoco scrobbling ni sincronización de vistos de Trakt. El Client ID de Trakt debe obtenerse al registrar una aplicación; la compatibilidad completa con su API actual debe comprobarse con ella. Falta validar instalación y actualización del repositorio en Kodi/Fire TV, la pantalla de créditos y los tiempos reales. Los hilos no cooperativos pueden permanecer activos tras la cancelación. Investigación y límites adicionales en ARCHITECTURE.md.
+
+Repositorio público creado en <https://github.com/dcormar/lumacube>, con GitHub Pages configurado en <https://dcormar.github.io/lumacube/>. Verificados por HTTP 200 la página de instalación, el ZIP del repositorio y el ZIP del complemento en el índice remoto. Esto no sustituye a una instalación real desde Kodi.
