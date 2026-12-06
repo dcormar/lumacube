@@ -35,3 +35,7 @@ Preparado empaquetado privado opcional desde `config.local.json`, excluido de Gi
 ## Validación antes de publicar 0.3
 
 La clave propia configurada localmente respondió con 20 resultados en cada una de las cuatro categorías. El paquete público no la incorpora; el ZIP privado para el usuario sí. Pasan 26 pruebas automatizadas; la ejecución en Kodi/Fire TV sigue pendiente.
+
+## 0.4.0
+
+Implementadas fichas TMDB, temporadas y episodios, emparejamiento local, resolución manual de enlaces autorizados con AllDebrid/Real-Debrid y acciones Trakt (lista pendiente, visto y continuar). Añadido servicio con scrobbling opcional desactivado por defecto y reanudación cuando Kodi comunica la duración. Pruebas: 36 automatizadas y consultas reales de TMDB con clave propia; las API de Debrid/Trakt y callbacks Kodi se prueban con simuladores, no con cuentas reales ni con el Fire TV. No se incluyen proveedores que encuentren enlaces externos automáticamente.

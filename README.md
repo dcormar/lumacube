@@ -1,6 +1,6 @@
-# LumaCube 0.3.0 — MVP experimental
+# LumaCube 0.4.0 — MVP experimental
 
-Complemento Python original para Kodi, diseñado para el mando y fuentes autorizadas. Busca en la biblioteca de vídeo indexada por Kodi y en el catálogo de TMDB. Permite reproducir archivos de la biblioteca, guardar favoritos, consultar el historial local de intentos y la lista pendiente de Trakt. Las cuentas AllDebrid y Real-Debrid pueden vincularse por PIN y consultar su estado; **todavía no se usan para resolver ni reproducir enlaces**.
+Complemento Python original para Kodi, diseñado para el mando y fuentes autorizadas. Busca en la biblioteca de vídeo indexada por Kodi y en el catálogo de TMDB. Permite reproducir archivos de la biblioteca, guardar favoritos, consultar el historial local de intentos y la lista pendiente de Trakt. Las cuentas AllDebrid y Real-Debrid pueden vincularse por PIN y resolver enlaces autorizados introducidos por el usuario.
 
 ## Instalar mediante repositorio en Kodi
 
@@ -17,7 +17,7 @@ La ubicación y nombres pueden variar ligeramente según la versión y el idioma
 - **AllDebrid:** PIN de corta duración. **Real-Debrid:** autorización de dispositivo con el ID oficial para aplicaciones abiertas, que genera credenciales particulares para cada usuario.
 - **Trakt:** el propietario debe registrar su propia aplicación en <https://app.trakt.tv/oauth/applications> registrando `https://dcormar.github.io/lumacube/` como Redirect URI, e introducir su **Client ID** en LumaCube → Ajustes → Cuentas. Después se muestra el código de dispositivo. El ID de otra aplicación no se reutiliza. No se incluye ningún secreto de aplicación en el repositorio. La API y el flujo de dispositivo necesitan validación con una aplicación y cuenta reales; si el servicio impone requisitos adicionales, deberán adaptarse.
 - Los tokens y credenciales se guardan en `accounts.json` dentro del perfil privado del addon, con permisos `0600` cuando los permite el sistema. No se cifran y no van en los logs ni en GitHub. **Desconectar de este dispositivo** elimina las credenciales locales, no revoca la autorización en la web del servicio.
-- La lista pendiente de Trakt es de solo lectura; aún no hay sincronización del historial, scrobbling ni marcación de vistos.
+- Trakt permite ver y modificar la lista pendiente, marcar películas o episodios como vistos y consultar el progreso. Para activar el envío automático de reproducción, habilita **Sincronizar reproducción con Trakt** en Ajustes; está desactivado por defecto y solo sigue reproducciones iniciadas desde fichas compatibles de LumaCube. Falta validar con cuenta real.
 
 ### Navegación por categorías
 
@@ -29,7 +29,7 @@ TMDB exige identificar las consultas mediante una clave o token de aplicación. 
 
 ### Catálogo y biblioteca
 
-Para la biblioteca, indexa primero películas y series en Kodi. Las rutas de red son reproducibles si Kodi tiene acceso a ellas. Los resultados TMDB buscan el título en la biblioteca, sin resolver por ID ni navegar temporadas. TMDB proporciona metadatos, no licencias de reproducción. Para activar el catálogo introduce tu propia clave API v3 en Ajustes; permanece en el perfil de Kodi sin cifrar. Revisa las condiciones de TMDB, especialmente si el uso es comercial.
+Para la biblioteca, indexa primero películas y series en Kodi. Las rutas de red son reproducibles si Kodi tiene acceso a ellas. Las fichas TMDB permiten abrir temporadas y episodios; para archivos locales se compara el título y, en episodios, temporada y número. La coincidencia de nombres no es perfecta. TMDB proporciona metadatos, no licencias de reproducción. Para activar el catálogo introduce tu propia clave API v3 en Ajustes; permanece en el perfil de Kodi sin cifrar. Revisa las condiciones de TMDB, especialmente si el uso es comercial.
 
 El aviso y el logo oficial aprobado de TMDB se encuentran en **Acerca de y créditos**. El logo es marca de TMDB y no forma parte de la licencia MIT del código.
 
@@ -49,3 +49,9 @@ This product uses the TMDB API but is not endorsed or certified by TMDB. <https:
 ### Paquete privado con clave propia
 
 El archivo local `config.local.json` (ignorado por Git) contiene un objeto `{"tmdb_api_key": "..."}` con una clave API v3. El ejemplo sin datos está en `config.example.json`. Ejecuta `python3 scripts/build.py --config config.local.json` para generar un ZIP `-PRIVADO` con la clave incorporada. La configuración manual de Kodi prevalece sobre la incluida. La clave queda legible dentro de ese ZIP y en el dispositivo: no lo subas a GitHub ni lo compartas. La compilación normal y `scripts/build_repository.py` no incluyen el archivo privado.
+
+### Fichas y reproducción
+
+Entra en una película o episodio para ver información, buscar coincidencias en la biblioteca de Kodi, gestionar la lista pendiente de Trakt o marcarlo como visto. Las series muestran sus temporadas y episodios. La ficha de una película o episodio también permite **Reproducir enlace autorizado con Debrid**: elige una cuenta vinculada, introduce un enlace HTTP/HTTPS al que tengas acceso y LumaCube solicita al servicio que lo resuelva. Aún no busca automáticamente enlaces externos ni añade proveedores de terceros. Los enlaces retrasados de AllDebrid se indican como pendientes, sin sondeo automático.
+
+**Continuar viendo (Trakt)** muestra el progreso facilitado por Trakt. Cuando se encuentra un archivo compatible y Kodi informa de la duración, intenta reanudarlo. La sincronización automática necesita que Trakt esté vinculado y el ajuste activado. No se han probado estos flujos con cuentas reales ni en un Fire TV; no se garantiza que todos los anfitriones o formatos funcionen.

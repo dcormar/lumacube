@@ -4,6 +4,7 @@ import sys
 import urllib.parse
 import queue
 import threading
+import time
 
 import xbmc
 import xbmcaddon
@@ -13,11 +14,12 @@ import xbmcvfs
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'resources', 'lib'))
 from lumacube.engine import SearchEngine
-from lumacube.providers import KodiLibrary, LibraryBrowse, LibraryEpisodes, TMDB
+from lumacube.providers import KodiLibrary, LibraryBrowse, LibraryEpisodes, LibraryTitleMatch, TMDB
 from lumacube.catalog import CATEGORIES, category, parameters
 from lumacube.config import tmdb_key
+from lumacube.media import Metadata, resolve_link, trakt_write
 from lumacube.store import Store
-from lumacube.accounts import Secrets, Transport, AccountError, Cancelled, authenticate, account_status, trakt_watchlist
+from lumacube.accounts import Secrets, Transport, AccountError, Cancelled, authenticate, account_status, trakt_watchlist, trakt_playback
 
 ADDON = xbmcaddon.Addon()
 HANDLE = int(sys.argv[1])
@@ -54,6 +56,9 @@ def add_item(item):
         folder = False
     elif item.get('tvshowid') is not None:
         target = url('library_episodes', tvshowid=str(item['tvshowid']))
+        folder = True
+    elif item.get('tmdb_id') and item.get('kind') in ('movie','tv','episode'):
+        target = url('details', data=encoded)
         folder = True
     else:
         target = url('sources', query=title)
@@ -131,6 +136,83 @@ def list_category(id_, page):
         if page < 500: menu('Página siguiente', 'category', category=id_, page=str(page+1))
     list_provider(CategoryProvider(), 'category:%s:%s:%s' % (id_,page,TM.language), next_page)
 
+def run_task(title, task):
+    events=queue.Queue(maxsize=1); cancel=threading.Event()
+    def work():
+        try: events.put((True,task()))
+        except Exception as exc: events.put((False,exc))
+    threading.Thread(target=work,daemon=True).start()
+    dlg=xbmcgui.DialogProgress();dlg.create('LumaCube',title)
+    monitor=xbmc.Monitor();deadline=time.monotonic()+number('global_timeout',8,1,120)
+    try:
+        while not dlg.iscanceled() and not monitor.abortRequested() and time.monotonic()<deadline:
+            try: ok, value=events.get(timeout=.1)
+            except queue.Empty: continue
+            if ok: return value
+            xbmcgui.Dialog().notification('LumaCube', str(value) if isinstance(value,AccountError) else 'No se pudo completar la operación')
+            return None
+        if time.monotonic()>=deadline: xbmcgui.Dialog().notification('LumaCube','Tiempo de espera agotado')
+        return None
+    finally: cancel.set();dlg.close()
+
+def item_param(item): return json.dumps(item,ensure_ascii=False,separators=(',',':'))
+def add_action(label,action,item,**params): menu(label,action,data=item_param(item),**params)
+
+def show_details(item):
+    kind=item.get('kind')
+    if kind in ('movie','tv'):
+        cache_key='detail:%s:%s:%s' % (kind,item['tmdb_id'],TM.language)
+        detail=STORE.get(cache_key)
+        if detail is None:
+            detail=run_task('Cargando ficha',lambda: Metadata(TM.key,TM.language).details(kind,item['tmdb_id'],time.monotonic()+number('provider_timeout',4,1,60)))
+            if detail is None: return
+            STORE.put(cache_key,detail,number('cache_minutes',60,1,10080)*60)
+        item.update({k:v for k,v in detail.items() if k != 'seasons' and v})
+        plot=item.get('plot','')
+        if detail.get('cast'): plot += '\nReparto: '+', '.join(detail['cast'])
+        info=xbmcgui.ListItem(label='Información: '+item['title'])
+        info.setInfo('video',{'title':item['title'],'plot':plot,'duration':int(detail.get('runtime',0) or 0)*60})
+        if item.get('poster'): info.setArt({'thumb':item['poster'],'poster':item['poster']})
+        xbmcplugin.addDirectoryItem(HANDLE,url('info',data=item_param(item)),info,False)
+        if kind=='tv':
+            for season in detail.get('seasons',[]):
+                add_action(season['name'], 'season', item, season=str(season['number']))
+    if kind in ('movie','episode'):
+        add_action('Buscar en biblioteca Kodi', 'sources_item', item)
+        add_action('Reproducir enlace autorizado con Debrid', 'manual_play', item)
+        add_action('Marcar como visto en Trakt', 'trakt_action', item, operation='watched')
+    add_action('Añadir a lista pendiente de Trakt', 'trakt_action', item, operation='watchlist_add')
+    add_action('Quitar de lista pendiente de Trakt', 'trakt_action', item, operation='watchlist_remove')
+    ident='tmdb:%s:%s' % (kind,item['tmdb_id'])
+    menu('Añadir a favoritos', 'save', id=ident, data=item_param(item))
+
+def show_season(show,season):
+    key='season:%s:%s:%s' % (show['tmdb_id'],season,TM.language)
+    episodes=STORE.get(key)
+    if episodes is None:
+        episodes=run_task('Cargando episodios',lambda: Metadata(TM.key,TM.language).episodes(show['tmdb_id'],season,time.monotonic()+number('provider_timeout',4,1,60)))
+        if episodes is None: return
+        STORE.put(key,episodes,number('cache_minutes',60,1,10080)*60)
+    for item in episodes:
+        item['show_title']=show['title']
+        add_item(item)
+
+def play_authorized(item):
+    choices=[(name,service) for name,service in [('Real-Debrid','realdebrid'),('AllDebrid','alldebrid')] if SECRETS.get(service)]
+    if not choices: xbmcgui.Dialog().ok('LumaCube','Vincula primero una cuenta Debrid en Cuentas y servicios.'); return
+    choice=xbmcgui.Dialog().select('Selecciona el servicio', [x[0] for x in choices])
+    if choice<0: return
+    link=xbmcgui.Dialog().input('Enlace autorizado HTTP/HTTPS')
+    if not link: return
+    result=run_task('Preparando reproducción',lambda: resolve_link(choices[choice][1],link,Transport(),SECRETS))
+    if not result: return
+    safe_item={k:v for k,v in item.items() if k not in ('url','link')}
+    STORE.save('history','tmdb:%s:%s' % (item.get('kind'),item.get('tmdb_id')),safe_item)
+    xbmcgui.Window(10000).setProperty('LumaCube.pending',json.dumps({'created':time.time(),'item':safe_item}))
+    li=xbmcgui.ListItem(label=item.get('title',''),path=result)
+    li.setInfo('video',{'title':item.get('title',''),'plot':item.get('plot','')})
+    xbmc.Player().play(result,li)
+
 def account_task(service, operation):
     if service not in ('alldebrid', 'realdebrid', 'trakt'): return
     events = queue.Queue()
@@ -144,8 +226,8 @@ def account_task(service, operation):
                              lambda link, code, expiry: events.put(('code', (link,code,expiry))),
                              ADDON.getSetting('trakt_client_id').strip())
                 if not cancelled.is_set(): events.put(('success', 'Cuenta conectada'))
-            elif operation == 'watchlist':
-                items = trakt_watchlist(Transport(), SECRETS)
+            elif operation in ('watchlist','playback'):
+                items = (trakt_watchlist if operation == 'watchlist' else trakt_playback)(Transport(), SECRETS)
                 if not cancelled.is_set(): events.put(('items', items))
             else:
                 info = account_status(service, Transport(), SECRETS)
@@ -198,6 +280,7 @@ def run():
         menu('Favoritos', 'saved', kind='favorite')
         menu('Historial', 'saved', kind='history')
         menu('Lista pendiente de Trakt', 'trakt_watchlist')
+        menu('Continuar viendo (Trakt)', 'trakt_playback')
         menu('Cuentas y servicios', 'accounts')
         menu('Ajustes', 'settings')
         menu('Acerca de y créditos', 'about')
@@ -213,6 +296,7 @@ def run():
             menu('Consultar estado de la cuenta', 'account_status', service=service)
             menu('Desconectar de este dispositivo', 'account_disconnect', service=service)
     elif action == 'trakt_watchlist': account_task('trakt','watchlist')
+    elif action == 'trakt_playback': account_task('trakt','playback')
     elif action == 'account_connect': account_task(PARAM.get('service',''), 'connect')
     elif action == 'account_status': account_task(PARAM.get('service',''), 'status')
     elif action == 'account_disconnect':
@@ -224,6 +308,18 @@ def run():
         query = xbmcgui.Dialog().input('Buscar películas y series')
         if query: run_search(query)
     elif action == 'sources': run_search(PARAM.get('query',''), catalog=False)
+    elif action == 'sources_item':
+        item=json.loads(PARAM['data'])
+        list_provider(LibraryTitleMatch(xbmc.executeJSONRPC,item))
+    elif action == 'info':
+        item=json.loads(PARAM['data']); xbmcgui.Dialog().textviewer(item.get('title','Información'),item.get('plot','Sin sinopsis disponible'))
+    elif action == 'details': show_details(json.loads(PARAM['data']))
+    elif action == 'season': show_season(json.loads(PARAM['data']), int(PARAM['season']))
+    elif action == 'manual_play': play_authorized(json.loads(PARAM['data']))
+    elif action == 'trakt_action':
+        item=json.loads(PARAM['data']); action_trakt=PARAM.get('operation','')
+        result=run_task('Actualizando Trakt', lambda: trakt_write(action_trakt,item,Transport(),SECRETS))
+        if result is not None: xbmcgui.Dialog().notification('LumaCube','Trakt actualizado')
     elif action == 'category':
         id_ = PARAM.get('category','')
         if id_ not in CATEGORIES: raise ValueError('Categoría desconocida')
@@ -271,6 +367,9 @@ def run():
     elif action == 'play':
         item = json.loads(PARAM['data'])
         STORE.save('history', item.get('url',item['title']), item)
+        if item.get('tmdb_id') and item.get('kind') in ('movie','episode'):
+            safe_item={k:v for k,v in item.items() if k not in ('url','link')}
+            xbmcgui.Window(10000).setProperty('LumaCube.pending',json.dumps({'created':time.time(),'item':safe_item}))
         li = xbmcgui.ListItem(path=item['url'])
         xbmcplugin.setResolvedUrl(HANDLE, True, li)
         return

@@ -9,12 +9,12 @@ LOG = logging.getLogger('lumacube.search')
 
 
 def identity(item):
-    if item.get('tmdb_id'):
-        return ('tmdb', str(item.get('kind', '')), str(item['tmdb_id']))
     url = item.get('url', '')
     if url:
         parts = urlsplit(url)
         return ('url', urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, '')))
+    if item.get('tmdb_id'):
+        return ('tmdb', str(item.get('kind', '')), str(item['tmdb_id']))
     return ('title', item.get('title', '').casefold().strip(), str(item.get('year', '')), item.get('kind', ''))
 
 

@@ -171,3 +171,20 @@ def trakt_watchlist(transport, secrets):
                       'kind':'tv' if kind == 'show' else 'movie',
                       'tmdb_id':ids.get('tmdb'), 'provider':'trakt'})
     return items
+
+def trakt_playback(transport,secrets):
+    token=access_token('trakt',transport,secrets)
+    headers={'Authorization':'Bearer '+token,'trakt-api-key':secrets.get('trakt')['client_id'],'trakt-api-version':'2'}
+    response=transport.request('GET','https://api.trakt.tv/sync/playback?limit=100',headers=headers)
+    rows=[]
+    for row in response:
+        kind=row.get('type')
+        if kind not in ('movie','episode'): continue
+        obj=row.get(kind) or {}; tmdb=(obj.get('ids') or {}).get('tmdb')
+        if not tmdb: continue
+        show=row.get('show') or {}
+        title=obj.get('title') or show.get('title') or ''
+        if kind=='episode': title='%s — %sx%s %s' % (show.get('title',''),obj.get('season','?'),obj.get('number','?'),title)
+        rows.append({'kind':kind,'tmdb_id':tmdb,'title':title,'resume_percent':float(row.get('progress',0) or 0),
+                     'show_tmdb_id':(show.get('ids') or {}).get('tmdb'), 'show_title':show.get('title',''), 'season':obj.get('season'), 'episode':obj.get('number'), 'provider':'trakt'})
+    return rows

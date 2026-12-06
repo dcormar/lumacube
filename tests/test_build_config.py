@@ -6,8 +6,10 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]
+VERSION=ET.parse(ROOT/'plugin.video.lumacube'/'addon.xml').getroot().get('version')
 sys.path.insert(0,str(ROOT/'plugin.video.lumacube'/'resources'/'lib'))
 from lumacube.config import tmdb_key
 
@@ -25,8 +27,8 @@ class ConfigTests(unittest.TestCase):
             path.write_text(json.dumps({'tmdb_api_key':'a'*32,'unrelated':'ignored'}))
             subprocess.run([sys.executable,str(ROOT/'scripts/build.py'),'--config',str(path)],check=True,stdout=subprocess.DEVNULL)
             subprocess.run([sys.executable,str(ROOT/'scripts/build.py')],check=True,stdout=subprocess.DEVNULL)
-            private=ROOT/'dist'/'plugin.video.lumacube-0.3.0-PRIVADO.zip'
-            public=ROOT/'dist'/'plugin.video.lumacube-0.3.0.zip'
+            private=ROOT/'dist'/('plugin.video.lumacube-%s-PRIVADO.zip' % VERSION)
+            public=ROOT/'dist'/('plugin.video.lumacube-%s.zip' % VERSION)
             filename='plugin.video.lumacube/resources/config.local.json'
             with zipfile.ZipFile(private) as z: self.assertEqual(json.loads(z.read(filename)),{'tmdb_api_key':'a'*32})
             with zipfile.ZipFile(public) as z: self.assertNotIn(filename,z.namelist())

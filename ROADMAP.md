@@ -8,7 +8,9 @@
 - [x] Índice de repositorio Kodi, checksum, ZIP de instalación y generador.
 - [ ] Probar autenticación, renovación y cancelación con cuentas reales; Trakt necesita aplicación registrada y Client ID.
 - [ ] Probar instalación/actualización en Kodi y Fire TV Cube, apariencia del logo, mando y reproducción de biblioteca.
-- [ ] Integrar resolución/reproducción de enlaces autorizados mediante debrid y sincronización de Trakt, incluyendo scrobbling; actualmente no están implementados.
+- [x] Resolver enlaces autorizados introducidos manualmente con Debrid y preparar sincronización de Trakt con activación opcional.
+- [ ] Validar Debrid, scrobbling y reanudación con cuentas reales y Fire TV.
+- [ ] Añadir búsqueda automática mediante proveedores autorizados concretos y sondeo de enlaces retrasados.
 
 ## Siguiente etapa
 
@@ -28,3 +30,10 @@
 - [x] Permitir un ZIP privado opcional con clave propia mediante configuración local excluida de Git.
 - [x] Validar la clave propia con consultas reales a TMDB.
 - [ ] Probar el ZIP privado en Kodi y Fire TV.
+
+## 0.4: experiencia de reproducción
+
+- [x] Fichas TMDB, temporadas, episodios y búsqueda local por título/número.
+- [x] Resolver manualmente enlaces autorizados con AllDebrid o Real-Debrid.
+- [x] Lista pendiente, marcación de visto, progreso y scrobbling opcional de Trakt.
+- [ ] Probar con usuarios, cuentas reales y dispositivo Fire TV; mejorar el emparejamiento local por identificador.

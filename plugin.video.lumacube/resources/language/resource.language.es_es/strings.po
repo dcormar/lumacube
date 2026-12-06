@@ -41,3 +41,7 @@ msgstr "Cuentas"
 msgctxt "#32010"
 msgid "Client ID de la aplicación Trakt"
 msgstr "Client ID de la aplicación Trakt"
+
+msgctxt "#32011"
+msgid "Sincronizar reproducción con Trakt"
+msgstr "Sincronizar reproducción con Trakt"

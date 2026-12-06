@@ -95,3 +95,36 @@ class Simulated:
             time.sleep(min(.01, max(0,end-time.monotonic())))
         if self.fail: raise RuntimeError('simulated failure')
         return self.rows
+
+class LibraryTitleMatch:
+    id = 'kodi_title_match'
+    def __init__(self,rpc,item): self.rpc,self.item=rpc,item
+    def call(self,method,params):
+        data=json.loads(self.rpc(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params})))
+        if data.get('error'): raise RuntimeError('Kodi JSON-RPC error')
+        return data.get('result',{})
+    def search(self,query,deadline,cancelled):
+        item=self.item
+        if cancelled.is_set(): return []
+        if item.get('kind')=='movie':
+            params={'filter':{'field':'title','operator':'contains','value':item['title']}, 'properties':['file','title','year','plot','thumbnail'], 'limits':{'start':0,'end':100}}
+            entries=self.call('VideoLibrary.GetMovies',params).get('movies',[])
+            title=item['title'].casefold().strip()
+            entries=[x for x in entries if (x.get('title') or x.get('label','')).casefold().strip()==title and (not item.get('year') or not x.get('year') or str(x['year'])==str(item['year']))]
+        else:
+            show_title=item.get('show_title','')
+            if not show_title or item.get('season') is None or item.get('episode') is None: return []
+            params={'filter':{'field':'title','operator':'contains','value':show_title},'properties':['title'],'limits':{'start':0,'end':50}}
+            shows=self.call('VideoLibrary.GetTVShows',params).get('tvshows',[])
+            entries=[]
+            for show in shows:
+                if cancelled.is_set() or time.monotonic()>=deadline: break
+                if (show.get('title') or show.get('label','')).casefold().strip()!=show_title.casefold().strip(): continue
+                params={'tvshowid':show['tvshowid'],'season':int(item['season']),'properties':['file','title','episode','season','plot','thumbnail'],'limits':{'start':0,'end':500}}
+                entries.extend(x for x in self.call('VideoLibrary.GetEpisodes',params).get('episodes',[]) if int(x.get('episode',-1))==int(item['episode']))
+        rows=[]
+        for entry in entries:
+            if not entry.get('file'): continue
+            row=dict(item,url=entry['file'],provider='Biblioteca Kodi',plot=entry.get('plot') or item.get('plot',''),poster=entry.get('thumbnail') or item.get('poster',''))
+            rows.append(row)
+        return rows

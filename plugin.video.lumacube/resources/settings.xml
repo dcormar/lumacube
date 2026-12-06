@@ -5,6 +5,7 @@
   <setting id="language" type="text" label="32003" default="es-ES" />
  </category>
  <category label="32009">
+  <setting id="trakt_scrobble" type="bool" label="32011" default="false" />
   <setting id="trakt_client_id" type="text" label="32010" default="" />
  </category>
  <category label="32004">
