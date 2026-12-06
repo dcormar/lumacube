@@ -13,3 +13,7 @@ Python local: 18 pruebas unitarias/de integración simulada, incluidas estado pe
 No hay resolución ni reproducción de enlaces de AllDebrid/Real-Debrid; tampoco scrobbling ni sincronización de vistos de Trakt. El Client ID de Trakt debe obtenerse al registrar una aplicación; la compatibilidad completa con su API actual debe comprobarse con ella. Falta validar instalación y actualización del repositorio en Kodi/Fire TV, la pantalla de créditos y los tiempos reales. Los hilos no cooperativos pueden permanecer activos tras la cancelación. Investigación y límites adicionales en ARCHITECTURE.md.
 
 Repositorio público creado en <https://github.com/dcormar/lumacube>, con GitHub Pages configurado en <https://dcormar.github.io/lumacube/>. Verificados por HTTP 200 la página de instalación, el ZIP del repositorio y el ZIP del complemento en el índice remoto. Esto no sustituye a una instalación real desde Kodi.
+
+## Corrección de la fuente ZIP
+
+Corregido el índice de GitHub Pages: Kodi exige que el texto de cada enlace del directorio HTTP coincida con su ruta; el enlace anterior tenía una subcarpeta en el href y no en el texto, por lo que Kodi lo descartaba. El generador coloca ahora el ZIP también en la raíz y enlaza su nombre exacto. Prueba automatizada añadida; falta confirmar desde el dispositivo.

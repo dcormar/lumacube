@@ -27,5 +27,6 @@ with ZipFile(bootstrap,'w',ZIP_DEFLATED) as z:
     for path in sorted(repo.rglob('*')):
         if path.is_file(): z.write(path,path.relative_to(root))
 shutil.copy2(bootstrap,index/bootstrap.name)
-(root/'index.html').write_text('<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><title>LumaCube — repositorio Kodi</title></head>\n<body><h1>LumaCube — repositorio Kodi</h1><p>Instala este archivo ZIP desde Kodi:</p>\n<a href="kodi-repo/%s">%s</a>\n</body></html>\n' % (bootstrap.name, bootstrap.name), encoding='utf-8')
+shutil.copy2(bootstrap,root/bootstrap.name)
+(root/'index.html').write_text('<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><title>LumaCube — repositorio Kodi</title></head>\n<body><h1>LumaCube — repositorio Kodi</h1><p>Instala este archivo ZIP desde Kodi:</p>\n<a href="%s">%s</a>\n</body></html>\n' % (bootstrap.name, bootstrap.name), encoding='utf-8')
 print(bootstrap)

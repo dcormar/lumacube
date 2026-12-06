@@ -1,4 +1,5 @@
 import hashlib
+import re
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -17,6 +18,14 @@ class RepositoryTests(unittest.TestCase):
             self.assertIsNone(z.testzip())
             self.assertIn('plugin.video.lumacube/resources/lib/lumacube/accounts.py',z.namelist())
             self.assertIn('plugin.video.lumacube/resources/media/tmdb-logo.svg',z.namelist())
+    def test_kodi_http_directory_can_list_bootstrap_zip(self):
+        html=(ROOT/'index.html').read_text(encoding='utf-8')
+        # Kodi HTTPDirectory requires the decoded href and link label to match.
+        entries=re.findall(r'<a href="([^"]*)"[^>]*>\s*(.*?)\s*</a>', html, re.I)
+        zips=[href for href, label in entries if href == label and href.endswith('.zip')]
+        self.assertEqual(len(zips),1)
+        self.assertEqual((ROOT/zips[0]).read_bytes(), (ROOT/'kodi-repo'/zips[0]).read_bytes())
+
     def test_bootstrap_index_urls(self):
         xml=ET.parse(ROOT/'repository.lumacube'/'addon.xml')
         block=xml.find('.//extension[@point="xbmc.addon.repository"]/dir')
