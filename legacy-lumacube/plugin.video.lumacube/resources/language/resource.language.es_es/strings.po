@@ -1,0 +1,48 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "#32001"
+msgid "Catálogo"
+msgstr "Catálogo"
+
+msgctxt "#32002"
+msgid "Clave API de TMDB"
+msgstr "Clave API de TMDB"
+
+msgctxt "#32003"
+msgid "Idioma TMDB"
+msgstr "Idioma TMDB"
+
+msgctxt "#32004"
+msgid "Rendimiento"
+msgstr "Rendimiento"
+
+msgctxt "#32005"
+msgid "Proveedores simultáneos (1–12)"
+msgstr "Proveedores simultáneos (1–12)"
+
+msgctxt "#32006"
+msgid "Límite por proveedor (segundos)"
+msgstr "Límite por proveedor (segundos)"
+
+msgctxt "#32007"
+msgid "Límite global (segundos)"
+msgstr "Límite global (segundos)"
+
+msgctxt "#32008"
+msgid "Caché del catálogo (minutos)"
+msgstr "Caché del catálogo (minutos)"
+
+msgctxt "#32009"
+msgid "Cuentas"
+msgstr "Cuentas"
+
+msgctxt "#32010"
+msgid "Client ID de la aplicación Trakt"
+msgstr "Client ID de la aplicación Trakt"
+
+msgctxt "#32011"
+msgid "Sincronizar reproducción con Trakt"
+msgstr "Sincronizar reproducción con Trakt"
+

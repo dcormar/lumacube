@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<settings>
+ <category label="32001">
+  <setting id="tmdb_key" type="text" label="32002" default="" option="hidden" />
+  <setting id="language" type="text" label="32003" default="es-ES" />
+ </category>
+ <category label="32009">
+  <setting id="trakt_scrobble" type="bool" label="32011" default="false" />
+  <setting id="trakt_client_id" type="text" label="32010" default="" />
+ </category>
+ <category label="32004">
+  <setting id="workers" type="number" label="32005" default="4" />
+  <setting id="provider_timeout" type="number" label="32006" default="4" />
+  <setting id="global_timeout" type="number" label="32007" default="8" />
+  <setting id="cache_minutes" type="number" label="32008" default="60" />
+ </category>
+</settings>

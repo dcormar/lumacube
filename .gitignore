@@ -9,3 +9,6 @@ accounts.json
 dist/
 
 config.local.json
+
+# Investigación local de upstream; el código distribuido vive en plugin.video.lumacube.
+/alfa-optimizado/
