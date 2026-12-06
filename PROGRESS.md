@@ -43,3 +43,7 @@ Implementadas fichas TMDB, temporadas y episodios, emparejamiento local, resoluc
 ## Acceso directo al ZIP de 0.4
 
 La fuente HTTP muestra ahora el ZIP del repositorio y el ZIP público del addon directamente. El índice usa enlaces cuyo texto coincide con la ruta, como exige el explorador HTTP de Kodi. La prueba automatizada valida ambos archivos. El paquete público no incluye la clave privada de TMDB.
+
+## 0.5.0
+
+Se ha preparado navegación por secciones de películas, series, dibujos y anime con populares, mejor valoradas y novedades. Con la clave TMDB local se han comprobado las 18 combinaciones en la API real: todas devolvieron 20 resultados. Las fichas de películas y episodios buscan en paralelo enlaces y archivos ya presentes en las cuentas Debrid vinculadas; no se consultan índices externos ni se incorporan contenidos. Pruebas simuladas cubren ambos servicios, cancelación, correspondencia por episodio y exclusión de torrents ambiguos. Falta validar en Kodi y con las cuentas reales. La clave personal debe configurarse en Kodi para el ZIP público o usar el ZIP privado local.

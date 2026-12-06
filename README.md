@@ -1,4 +1,4 @@
-# LumaCube 0.4.0 — MVP experimental
+# LumaCube 0.5.0 — MVP experimental
 
 Complemento Python original para Kodi, diseñado para el mando y fuentes autorizadas. Busca en la biblioteca de vídeo indexada por Kodi y en el catálogo de TMDB. Permite reproducir archivos de la biblioteca, guardar favoritos, consultar el historial local de intentos y la lista pendiente de Trakt. Las cuentas AllDebrid y Real-Debrid pueden vincularse por PIN y resolver enlaces autorizados introducidos por el usuario.
 
@@ -10,7 +10,7 @@ Complemento Python original para Kodi, diseñado para el mando y fuentes autoriz
 4. Ve a **Instalar desde repositorio → LumaCube Repository → Complementos de vídeo → LumaCube → Instalar**. El repositorio permite que Kodi encuentre actualizaciones cuando se publiquen versiones posteriores.
 5. Abre LumaCube desde **Complementos de vídeo** y entra en **Cuentas y servicios** para vincular cada cuenta. Aparecerá una web y un código; autorízalo desde otro dispositivo. El proceso se cancela con Atrás.
 
-La ubicación y nombres pueden variar ligeramente según la versión y el idioma de Kodi. Alternativa: en la misma fuente, instalar directamente `plugin.video.lumacube-0.4.0.zip` desde **Instalar desde archivo ZIP**. El ZIP del repositorio permite gestionar actualizaciones futuras. No se ha comprobado todavía con Kodi real o Fire TV Cube.
+La ubicación y nombres pueden variar ligeramente según la versión y el idioma de Kodi. Alternativa: en la misma fuente, instalar directamente `plugin.video.lumacube-0.5.0.zip` desde **Instalar desde archivo ZIP**. El ZIP del repositorio permite gestionar actualizaciones futuras. No se ha comprobado todavía con Kodi real o Fire TV Cube.
 
 ### Cuentas
 
@@ -21,9 +21,9 @@ La ubicación y nombres pueden variar ligeramente según la versión y el idioma
 
 ### Navegación por categorías
 
-El menú principal ofrece **Películas**, **Series**, **Dibujos y animación** y **Anime**. Con una clave TMDB, cada opción abre una lista de títulos y permite avanzar por páginas: las dos primeras muestran populares; Dibujos usa el género de animación para series y Anime filtra además series de origen japonés. Es una aproximación de metadatos: no equivale a manga impreso y puede haber omisiones. Las categorías pueden solaparse y las animaciones no son necesariamente infantiles.
+El menú principal ofrece **Películas**, **Series**, **Dibujos y animación** y **Anime**. Con una clave TMDB, cada sección ofrece populares, mejor valoradas y novedades con páginas. Dibujos y Anime separan películas de series. Anime combina animación y origen japonés. Es una aproximación de metadatos: no equivale a manga impreso y puede haber omisiones. Las categorías pueden solaparse y las animaciones no son necesariamente infantiles.
 
-Sin clave TMDB se consulta la biblioteca ya indexada de Kodi. Las películas y series se pueden abrir desde ella; Dibujos usa las etiquetas de género de esa biblioteca, mientras Anime solo incluye títulos etiquetados con el género «anime». Las etiquetas y la cobertura dependen de la biblioteca. Las series locales abren su lista de hasta 500 episodios. El catálogo local muestra hasta 100 registros por página. No se muestran películas en las categorías de animación/anime de series en esta versión.
+Sin clave TMDB se consulta la biblioteca ya indexada de Kodi. Las películas y series se pueden abrir desde ella; Dibujos usa las etiquetas de género de esa biblioteca, mientras Anime solo incluye títulos etiquetados con el género «anime». Las etiquetas y la cobertura dependen de la biblioteca. Las series locales abren su lista de hasta 500 episodios. El catálogo local muestra hasta 100 registros por página. También hay categorías de películas de animación y anime, basadas en etiquetas locales cuando no hay TMDB.
 
 TMDB exige identificar las consultas mediante una clave o token de aplicación. Esta versión no incorpora credenciales propias y por eso pide una clave v3 personal para sus listados en línea. Una futura versión podría usar una clave del propio proyecto, respetando las condiciones de TMDB; la clave identifica la aplicación y no permite reproducir las películas. El ZIP público no usa credenciales de otros complementos. Existe además un ZIP privado temporal de prueba en `dist` con la clave publicada en Alfa, generado a petición del usuario; no debe compartirse ni publicarse.
 
@@ -52,6 +52,10 @@ El archivo local `config.local.json` (ignorado por Git) contiene un objeto `{"tm
 
 ### Fichas y reproducción
 
-Entra en una película o episodio para ver información, buscar coincidencias en la biblioteca de Kodi, gestionar la lista pendiente de Trakt o marcarlo como visto. Las series muestran sus temporadas y episodios. La ficha de una película o episodio también permite **Reproducir enlace autorizado con Debrid**: elige una cuenta vinculada, introduce un enlace HTTP/HTTPS al que tengas acceso y LumaCube solicita al servicio que lo resuelva. Aún no busca automáticamente enlaces externos ni añade proveedores de terceros. Los enlaces retrasados de AllDebrid se indican como pendientes, sin sondeo automático.
+Entra en una película o episodio para ver información, buscar coincidencias en la biblioteca de Kodi, gestionar la lista pendiente de Trakt o marcarlo como visto. Las series muestran sus temporadas y episodios. La ficha de una película o episodio también permite **Reproducir enlace autorizado con Debrid**: elige una cuenta vinculada, introduce un enlace HTTP/HTTPS al que tengas acceso y LumaCube solicita al servicio que lo resuelva. Al abrir una película o episodio, el complemento busca coincidencias en las cuentas vinculadas: descargas y torrents de un solo archivo en Real-Debrid, enlaces guardados y archivos de magnets listos en AllDebrid. Muestra los nombres para que elijas y luego resuelve el enlace. La coincidencia usa título y, para episodios, temporada y número; puede fallar con nombres distintos. Se consultan como máximo 100 descargas/torrents de Real-Debrid y 5 detalles coincidentes por proveedor. No consulta índices externos ni encuentra material que no esté ya en esas cuentas. Los enlaces retrasados de AllDebrid se indican como pendientes, sin sondeo automático.
 
 **Continuar viendo (Trakt)** muestra el progreso facilitado por Trakt. Cuando se encuentra un archivo compatible y Kodi informa de la duración, intenta reanudarlo. La sincronización automática necesita que Trakt esté vinculado y el ajuste activado. No se han probado estos flujos con cuentas reales ni en un Fire TV; no se garantiza que todos los anfitriones o formatos funcionen.
+
+### Si Kodi pide la clave TMDB
+
+La clave de `config.local.json` está solo en el ordenador: la versión pública del repositorio no la incluye. En el Fire TV, entra en **LumaCube → Ajustes → Catálogo → Clave API de TMDB**, introduce tu clave v3 y guarda. Alternativamente instala el ZIP privado generado en el ordenador con `python3 scripts/build.py --config config.local.json`; este sí contiene la clave y no debe publicarse. Tras cambiar ajustes, vuelve a abrir el addon.

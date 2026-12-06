@@ -61,3 +61,26 @@ class ServiceTests(unittest.TestCase):
                 self.assertEqual(tracker.pending_resume,50)
                 tracker.total=200;tracker.resume_if_ready()
                 self.assertEqual(tracker.seeked,100);self.assertEqual(tracker.pending_resume,0)
+
+class DebridUITests(unittest.TestCase):
+    def test_search_results_hide_links_from_kodi_plugin_urls(self):
+        calls=[];props={}
+        with tempfile.TemporaryDirectory() as profile:
+            addon=types.SimpleNamespace(getAddonInfo=lambda _:profile,getSetting=lambda k:'a'*32 if k=='tmdb_key' else '')
+            xbmc=types.ModuleType('xbmc');xbmc.Monitor=lambda:types.SimpleNamespace(abortRequested=lambda:False);xbmc.executeJSONRPC=lambda raw:'{}';xbmc.log=lambda *a:None;xbmc.LOGERROR=4;xbmc.LOGINFO=1
+            gui=types.ModuleType('xbmcgui');gui.ListItem=FakeListItem
+            gui.DialogProgress=lambda:types.SimpleNamespace(create=lambda *a:None,iscanceled=lambda:False,close=lambda:None)
+            gui.Dialog=lambda:types.SimpleNamespace(notification=lambda *a:None)
+            gui.Window=lambda _:types.SimpleNamespace(getProperty=lambda k:props.get(k,''),setProperty=lambda k,v:props.__setitem__(k,v),clearProperty=lambda k:props.pop(k,None))
+            plugin=types.ModuleType('xbmcplugin');plugin.addDirectoryItem=lambda handle,url,item,folder: calls.append((item.label,url,folder));plugin.endOfDirectory=lambda *a,**kw:None
+            addonmod=types.ModuleType('xbmcaddon');addonmod.Addon=lambda:addon
+            vfs=types.ModuleType('xbmcvfs');vfs.translatePath=lambda p:p
+            item={'title':'Film','kind':'movie','tmdb_id':5}
+            data={'title':'Film','credits':{'cast':[]}}
+            found={'title':'Film.mkv','url':'https://secret.test/private','service':'alldebrid','direct':False,'provider':'alldebrid'}
+            modules={'xbmc':xbmc,'xbmcgui':gui,'xbmcplugin':plugin,'xbmcaddon':addonmod,'xbmcvfs':vfs}
+            with patch.dict(sys.modules,modules),patch.object(sys,'argv',['plugin://test','1','?'+urlencode({'action':'details','data':json.dumps(item)})]),patch('lumacube.media.get_json',return_value=data),patch('lumacube.accounts.Secrets.get',return_value={'access_token':'x'}),patch('lumacube.debrid_search.DebridAccountSearch.search',return_value=[found]):
+                runpy.run_path(str(ROOT/'plugin.video.lumacube'/'default.py'))
+            results=[x for x in calls if x[0].startswith('[AllDebrid]')]
+            self.assertEqual(len(results),1)
+            self.assertNotIn('secret.test',results[0][1]);self.assertTrue(any('secret.test' in value for value in props.values()))

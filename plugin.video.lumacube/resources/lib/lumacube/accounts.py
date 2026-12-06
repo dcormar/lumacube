@@ -5,6 +5,7 @@ No Kodi imports; tokens stay in the add-on profile, never in URLs or logs.
 import json
 import os
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -12,6 +13,7 @@ import urllib.request
 
 RD_ID = 'X245A4XAIBGVM'  # Real-Debrid's documented open-source client ID.
 RD_GRANT = 'http://oauth.net/grant_type/device/1.0'
+_TOKEN_LOCKS = {name:threading.Lock() for name in ('realdebrid','alldebrid','trakt')}
 
 class AccountError(Exception): pass
 class Cancelled(AccountError): pass
@@ -125,6 +127,11 @@ def authenticate(service, transport, secrets, cancel, show_code, client_id='', r
             raise AccountError('Error de autorización HTTP %s' % exc.status) from None
 
 def access_token(service, transport, secrets):
+    if service not in _TOKEN_LOCKS: raise AccountError('Servicio desconocido')
+    with _TOKEN_LOCKS[service]:
+        return _access_token(service,transport,secrets)
+
+def _access_token(service, transport, secrets):
     token = secrets.get(service)
     if not token or not token.get('access_token'): raise AccountError('Conecta la cuenta primero')
     if service in ('trakt','realdebrid') and time.time() >= token.get('obtained_at',0) + int(token.get('expires_in',0)) - 60:

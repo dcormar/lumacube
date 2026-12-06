@@ -5,6 +5,7 @@ import urllib.parse
 import queue
 import threading
 import time
+import uuid
 
 import xbmc
 import xbmcaddon
@@ -15,9 +16,10 @@ import xbmcvfs
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'resources', 'lib'))
 from lumacube.engine import SearchEngine
 from lumacube.providers import KodiLibrary, LibraryBrowse, LibraryEpisodes, LibraryTitleMatch, TMDB
-from lumacube.catalog import CATEGORIES, category, parameters
+from lumacube.catalog import CATEGORIES, GROUPS, category, catalog_request
 from lumacube.config import tmdb_key
 from lumacube.media import Metadata, resolve_link, trakt_write
+from lumacube.debrid_search import DebridAccountSearch
 from lumacube.store import Store
 from lumacube.accounts import Secrets, Transport, AccountError, Cancelled, authenticate, account_status, trakt_watchlist, trakt_playback
 
@@ -95,7 +97,7 @@ def run_search(query, catalog=True):
         if not report['cancelled'] and not report['unstarted'] and len(report['providers']) == len(providers) and all(x['status'] == 'ok' for x in report['providers'].values()):
             STORE.put(cache_key, rows, min(300, number('cache_minutes',60,1,10080)*60))
         xbmc.log('[LumaCube] ' + json.dumps(report), xbmc.LOGINFO)
-        if not TM.key and catalog: xbmcgui.Dialog().notification('LumaCube', 'Configura tu clave de TMDB para ampliar el catálogo')
+        if not TM.key and catalog: xbmcgui.Dialog().notification('LumaCube', 'Sin TMDB: solo se ha buscado en tu biblioteca de Kodi')
     finally: dialog.close()
 
 def list_provider(provider, cache_key=None, add_next=None):
@@ -118,7 +120,7 @@ def list_provider(provider, cache_key=None, add_next=None):
             xbmcgui.Dialog().notification('LumaCube', 'No se pudo cargar el catálogo')
     finally: dialog.close()
 
-def list_category(id_, page):
+def list_category(id_, page, view="popular"):
     spec=category(id_)
     if not TM.key:
         if page == 1:
@@ -131,10 +133,11 @@ def list_category(id_, page):
         id='tmdb_catalog'
         def search(self, query, deadline, cancelled):
             if cancelled.is_set(): return []
-            return TM.fetch(spec['path'],parameters(id_,page), deadline-__import__('time').monotonic())
+            path,params=catalog_request(id_,page,view)
+            return TM.fetch(path,params, deadline-time.monotonic())
     def next_page():
-        if page < 500: menu('Página siguiente', 'category', category=id_, page=str(page+1))
-    list_provider(CategoryProvider(), 'category:%s:%s:%s' % (id_,page,TM.language), next_page)
+        if page < 500: menu('Página siguiente', 'category', category=id_, page=str(page+1),view=view)
+    list_provider(CategoryProvider(), 'category:%s:%s:%s:%s' % (id_,view,page,TM.language), next_page)
 
 def run_task(title, task):
     events=queue.Queue(maxsize=1); cancel=threading.Event()
@@ -157,6 +160,57 @@ def run_task(title, task):
 
 def item_param(item): return json.dumps(item,ensure_ascii=False,separators=(',',':'))
 def add_action(label,action,item,**params): menu(label,action,data=item_param(item),**params)
+
+def search_debrid(item):
+    scopes={'alldebrid':('saved','magnets'),'realdebrid':('downloads','torrents')}
+    providers=[DebridAccountSearch(service,item,SECRETS,scope=scope) for service in ('alldebrid','realdebrid') if SECRETS.get(service) for scope in scopes[service]]
+    if not providers: return
+    window=xbmcgui.Window(10000)
+    try: refs=json.loads(window.getProperty('LumaCube.source_refs') or '[]')
+    except (ValueError,TypeError): refs=[]
+    for old in refs:
+        if isinstance(old,str) and len(old)==32: window.clearProperty('LumaCube.source.'+old)
+    refs=[]
+    dialog=xbmcgui.DialogProgress();dialog.create('LumaCube','Buscando en tus cuentas Debrid…')
+    monitor=xbmc.Monitor()
+    engine=SearchEngine(providers,STORE,number('workers',4,1,12),number('provider_timeout',4,1,60),number('global_timeout',8,1,120))
+    def emit(source):
+        ref=uuid.uuid4().hex;refs.append(ref)
+        window.setProperty('LumaCube.source.'+ref,json.dumps(source))
+        label=('[AllDebrid] ' if source['service']=='alldebrid' else '[Real-Debrid] ') + source['title']
+        menu(label,'play_debrid',ref=ref,data=item_param(item))
+    try:
+        rows,report=engine.search(item.get('title',''),cancel=lambda:dialog.iscanceled() or monitor.abortRequested(),on_result=emit)
+        window.setProperty('LumaCube.source_refs',json.dumps(refs))
+        statuses=[x['status'] for x in report['providers'].values()]
+        if not report['cancelled']:
+            if any(status!='ok' for status in statuses) or report['unstarted'] or len(statuses)<len(providers):
+                xbmcgui.Dialog().notification('LumaCube','No se han podido consultar todas las cuentas Debrid')
+            elif not rows: xbmcgui.Dialog().notification('LumaCube','Sin coincidencias en tus cuentas Debrid')
+    finally: dialog.close()
+
+def play_found_debrid(ref,item):
+    if not isinstance(ref,str) or len(ref)!=32 or any(c not in '0123456789abcdef' for c in ref): return
+    window=xbmcgui.Window(10000);key='LumaCube.source.'+ref
+    try: source=json.loads(window.getProperty(key))
+    except (ValueError,TypeError):
+        xbmcgui.Dialog().notification('LumaCube','La búsqueda ha caducado; vuelve a abrir la ficha')
+        return
+    if source.get('service') not in ('alldebrid','realdebrid'): return
+    if source.get('direct'):
+        result=source.get('url','')
+    else:
+        result=run_task('Preparando reproducción',lambda:resolve_link(source['service'],source['url'],Transport(),SECRETS))
+    if not result: return
+    from urllib.parse import urlsplit
+    parsed=urlsplit(result)
+    if parsed.scheme not in ('http','https') or not parsed.netloc: return
+    safe_item={k:v for k,v in item.items() if k not in ('url','link')}
+    STORE.save('history','tmdb:%s:%s' % (item.get('kind'),item.get('tmdb_id')),safe_item)
+    window.setProperty('LumaCube.pending',json.dumps({'created':time.time(),'item':safe_item}))
+    li=xbmcgui.ListItem(label=item.get('title',''),path=result)
+    li.setInfo('video',{'title':item.get('title',''),'plot':item.get('plot','')})
+    xbmc.Player().play(result,li)
 
 def show_details(item):
     kind=item.get('kind')
@@ -185,6 +239,7 @@ def show_details(item):
     add_action('Quitar de lista pendiente de Trakt', 'trakt_action', item, operation='watchlist_remove')
     ident='tmdb:%s:%s' % (kind,item['tmdb_id'])
     menu('Añadir a favoritos', 'save', id=ident, data=item_param(item))
+    if kind in ('movie','episode'): search_debrid(item)
 
 def show_season(show,season):
     key='season:%s:%s:%s' % (show['tmdb_id'],season,TM.language)
@@ -195,6 +250,7 @@ def show_season(show,season):
         STORE.put(key,episodes,number('cache_minutes',60,1,10080)*60)
     for item in episodes:
         item['show_title']=show['title']
+        item['show_original_title']=show.get('original_title','')
         add_item(item)
 
 def play_authorized(item):
@@ -275,13 +331,14 @@ def run():
     action = PARAM.get('action','home')
     if action == 'home':
         menu('Buscar películas y series', 'search')
-        for id_, spec in CATEGORIES.items():
-            menu(spec['label'], 'category', category=id_, page='1')
+        for id_, label in GROUPS.items():
+            menu(label, 'category_group', group=id_)
         menu('Favoritos', 'saved', kind='favorite')
         menu('Historial', 'saved', kind='history')
         menu('Lista pendiente de Trakt', 'trakt_watchlist')
         menu('Continuar viendo (Trakt)', 'trakt_playback')
         menu('Cuentas y servicios', 'accounts')
+        if not TM.key: menu('Configurar clave TMDB', 'settings')
         menu('Ajustes', 'settings')
         menu('Acerca de y créditos', 'about')
     elif action == 'settings': ADDON.openSettings()
@@ -316,16 +373,29 @@ def run():
     elif action == 'details': show_details(json.loads(PARAM['data']))
     elif action == 'season': show_season(json.loads(PARAM['data']), int(PARAM['season']))
     elif action == 'manual_play': play_authorized(json.loads(PARAM['data']))
+    elif action == 'play_debrid': play_found_debrid(PARAM.get('ref',''),json.loads(PARAM['data']))
     elif action == 'trakt_action':
         item=json.loads(PARAM['data']); action_trakt=PARAM.get('operation','')
         result=run_task('Actualizando Trakt', lambda: trakt_write(action_trakt,item,Transport(),SECRETS))
         if result is not None: xbmcgui.Dialog().notification('LumaCube','Trakt actualizado')
+    elif action == 'category_group':
+        group=PARAM.get('group','')
+        if group not in GROUPS: raise ValueError('Categoría desconocida')
+        ids={'cartoons':['cartoons','cartoon_movies'],'anime':['anime','anime_movies']}.get(group,[group])
+        for id_ in ids:
+            prefix=(CATEGORIES[id_]['label']+' — ') if len(ids)>1 else ''
+            if TM.key:
+                for view,label in [('popular','Populares'),('top','Mejor valoradas'),('new','Novedades')]:
+                    menu(prefix+label,'category',category=id_,page='1',view=view)
+            else: menu(prefix+'Mi biblioteca','category',category=id_,page='1')
     elif action == 'category':
         id_ = PARAM.get('category','')
         if id_ not in CATEGORIES: raise ValueError('Categoría desconocida')
         try: page = max(1,min(500,int(PARAM.get('page','1'))))
         except ValueError: page = 1
-        list_category(id_, page)
+        view=PARAM.get('view','popular')
+        if view not in ('popular','top','new'): raise ValueError('Lista desconocida')
+        list_category(id_, page, view)
     elif action == 'library_episodes':
         list_provider(LibraryEpisodes(xbmc.executeJSONRPC, PARAM.get('tvshowid','')))
     elif action == 'popular':

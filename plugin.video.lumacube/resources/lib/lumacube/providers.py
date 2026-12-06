@@ -61,8 +61,8 @@ class LibraryBrowse:
         self.has_more = limits.get('end', self.page*100) < limits.get('total', 0)
         for entry in entries:
             genres = ' '.join(entry.get('genre') or []).casefold()
-            if self.category == 'cartoons' and not any(g in genres for g in ('animation','animación','animacion','anime')): continue
-            if self.category == 'anime' and 'anime' not in genres: continue
+            if self.category in ('cartoons','cartoon_movies') and not any(g in genres for g in ('animation','animación','animacion','anime')): continue
+            if self.category in ('anime','anime_movies') and 'anime' not in genres: continue
             row={'title':entry.get('title') or entry.get('label',''), 'year':entry.get('year') or '',
                  'kind':self.kind, 'plot':entry.get('plot',''), 'poster':entry.get('thumbnail',''), 'provider':'Biblioteca Kodi'}
             if is_movie:

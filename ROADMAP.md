@@ -37,3 +37,11 @@
 - [x] Resolver manualmente enlaces autorizados con AllDebrid o Real-Debrid.
 - [x] Lista pendiente, marcación de visto, progreso y scrobbling opcional de Trakt.
 - [ ] Probar con usuarios, cuentas reales y dispositivo Fire TV; mejorar el emparejamiento local por identificador.
+
+## 0.5: búsqueda en cuentas y navegación
+
+- [x] Menús de populares, mejor valoradas y novedades, con películas/series de animación y anime.
+- [x] Búsqueda concurrente al abrir películas y episodios en enlaces de cuentas Debrid ya vinculadas, con filtros y límites.
+- [ ] Validar en Fire TV con cuentas Debrid reales, especialmente formatos y archivos múltiples.
+- [ ] Explorar proveedores de enlaces autorizados adicionales; Debrid por sí solo no indexa todo Internet.
+- [ ] Revisar permisos y duración del almacenamiento temporal de enlaces en propiedades de Kodi.

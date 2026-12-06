@@ -12,7 +12,7 @@ from lumacube.providers import LibraryBrowse, LibraryEpisodes, TMDB
 
 class CatalogTests(unittest.TestCase):
     def test_categories_and_japanese_animation_filters(self):
-        self.assertEqual(list(CATEGORIES),['movies','series','cartoons','anime'])
+        self.assertEqual(list(CATEGORIES),['movies','series','cartoons','anime','cartoon_movies','anime_movies'])
         self.assertEqual(parameters('anime',2)['with_genres'],'16')
         self.assertEqual(parameters('anime',2)['with_origin_country'],'JP')
         self.assertEqual(parameters('anime',501)['page'],500)

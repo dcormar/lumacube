@@ -14,7 +14,7 @@ class Metadata:
     def details(self, kind, id_, deadline):
         if kind not in ('movie','tv'): raise ValueError('Tipo inválido')
         obj=self.get('%s/%s' % (kind,int(id_)),deadline,{'append_to_response':'credits'})
-        return {'title':obj.get('title') or obj.get('name') or '', 'plot':obj.get('overview',''),
+        return {'title':obj.get('title') or obj.get('name') or '', 'original_title':obj.get('original_title') or obj.get('original_name') or '', 'plot':obj.get('overview',''),
                 'year':(obj.get('release_date') or obj.get('first_air_date') or '')[:4],
                 'runtime':obj.get('runtime') or (obj.get('episode_run_time') or [0])[0],
                 'cast':[x.get('name','') for x in obj.get('credits',{}).get('cast',[])[:8]],
