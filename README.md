@@ -10,7 +10,7 @@ Complemento Python original para Kodi, diseñado para el mando y fuentes autoriz
 4. Ve a **Instalar desde repositorio → LumaCube Repository → Complementos de vídeo → LumaCube → Instalar**. El repositorio permite que Kodi encuentre actualizaciones cuando se publiquen versiones posteriores.
 5. Abre LumaCube desde **Complementos de vídeo** y entra en **Cuentas y servicios** para vincular cada cuenta. Aparecerá una web y un código; autorízalo desde otro dispositivo. El proceso se cancela con Atrás.
 
-La ubicación y nombres pueden variar ligeramente según la versión y el idioma de Kodi. Alternativa: copiar el ZIP del repositorio directamente al dispositivo e instalarlo mediante el paso 3. No se ha comprobado todavía con Kodi real o Fire TV Cube.
+La ubicación y nombres pueden variar ligeramente según la versión y el idioma de Kodi. Alternativa: en la misma fuente, instalar directamente `plugin.video.lumacube-0.4.0.zip` desde **Instalar desde archivo ZIP**. El ZIP del repositorio permite gestionar actualizaciones futuras. No se ha comprobado todavía con Kodi real o Fire TV Cube.
 
 ### Cuentas
 

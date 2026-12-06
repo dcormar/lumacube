@@ -23,8 +23,11 @@ class RepositoryTests(unittest.TestCase):
         # Kodi HTTPDirectory requires the decoded href and link label to match.
         entries=re.findall(r'<a href="([^"]*)"[^>]*>\s*(.*?)\s*</a>', html, re.I)
         zips=[href for href, label in entries if href == label and href.endswith('.zip')]
-        self.assertEqual(len(zips),1)
-        self.assertEqual((ROOT/zips[0]).read_bytes(), (ROOT/'kodi-repo'/zips[0]).read_bytes())
+        repo_zips=[x for x in zips if x.startswith('repository.lumacube-')]
+        addon_zips=[x for x in zips if x.startswith('plugin.video.lumacube-')]
+        self.assertEqual(len(repo_zips),1);self.assertEqual(len(addon_zips),1)
+        self.assertEqual((ROOT/repo_zips[0]).read_bytes(), (ROOT/'kodi-repo'/repo_zips[0]).read_bytes())
+        self.assertEqual((ROOT/addon_zips[0]).read_bytes(), (ROOT/'kodi-repo'/'plugin.video.lumacube'/addon_zips[0]).read_bytes())
 
     def test_bootstrap_index_urls(self):
         xml=ET.parse(ROOT/'repository.lumacube'/'addon.xml')

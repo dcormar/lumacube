@@ -39,3 +39,7 @@ La clave propia configurada localmente respondió con 20 resultados en cada una 
 ## 0.4.0
 
 Implementadas fichas TMDB, temporadas y episodios, emparejamiento local, resolución manual de enlaces autorizados con AllDebrid/Real-Debrid y acciones Trakt (lista pendiente, visto y continuar). Añadido servicio con scrobbling opcional desactivado por defecto y reanudación cuando Kodi comunica la duración. Pruebas: 36 automatizadas y consultas reales de TMDB con clave propia; las API de Debrid/Trakt y callbacks Kodi se prueban con simuladores, no con cuentas reales ni con el Fire TV. No se incluyen proveedores que encuentren enlaces externos automáticamente.
+
+## Acceso directo al ZIP de 0.4
+
+La fuente HTTP muestra ahora el ZIP del repositorio y el ZIP público del addon directamente. El índice usa enlaces cuyo texto coincide con la ruta, como exige el explorador HTTP de Kodi. La prueba automatizada valida ambos archivos. El paquete público no incluye la clave privada de TMDB.
