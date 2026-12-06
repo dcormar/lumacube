@@ -16,3 +16,15 @@
 - [ ] Comparación de rendimiento con Alfa en el mismo hardware y fuentes; RSS Android y pruebas de carga sostenida.
 - [ ] Aislar proveedores no cooperativos entre invocaciones; consolidar caché y recuperación de errores.
 - [ ] Mejorar la visualización progresiva, accesibilidad y experiencia de mando.
+
+## 0.3: navegación por categorías
+
+- [x] Películas, series, dibujos/animación y anime, con paginación TMDB y biblioteca local sin clave.
+- [x] Acceso a episodios de series indexadas localmente.
+- [ ] Validar en Kodi y Fire TV con biblioteca real. Prueba local de API completada con una clave temporal; sustituirla por una credencial propia antes de publicar.
+- [ ] Valorar una credencial TMDB propia del proyecto para evitar configuración individual, de acuerdo con sus términos.
+- [ ] Clasificación más fiable y subcategorías de largometrajes de animación y anime.
+
+- [x] Permitir un ZIP privado opcional con clave propia mediante configuración local excluida de Git.
+- [x] Validar la clave propia con consultas reales a TMDB.
+- [ ] Probar el ZIP privado en Kodi y Fire TV.

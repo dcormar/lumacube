@@ -17,3 +17,21 @@ Repositorio público creado en <https://github.com/dcormar/lumacube>, con GitHub
 ## Corrección de la fuente ZIP
 
 Corregido el índice de GitHub Pages: Kodi exige que el texto de cada enlace del directorio HTTP coincida con su ruta; el enlace anterior tenía una subcarpeta en el href y no en el texto, por lo que Kodi lo descartaba. El generador coloca ahora el ZIP también en la raíz y enlaza su nombre exacto. Prueba automatizada añadida; falta confirmar desde el dispositivo.
+
+## 0.3.0 preparada localmente
+
+El menú incorpora Películas, Series, Dibujos y animación y Anime. Sin TMDB usa la biblioteca de Kodi y etiquetas locales; con clave consulta catálogos paginados. Se puede acceder a episodios de las series indexadas localmente. Anime se aproxima por animación japonesa en TMDB y por género «anime» en la biblioteca local. El código y ZIP se han generado localmente; falta probar la interfaz en Kodi. La clave propia del usuario ha funcionado en consultas reales a las cuatro categorías. La reproducción y las integraciones debrid siguen con las limitaciones de 0.2.
+
+## Prueba de catálogo y Palantir 3
+
+Ejecutada una prueba puntual de la versión 0.3 contra TMDB usando la clave publicada en Alfa, a petición del usuario. Películas, series, animación y anime devolvieron 20 entradas cada una. Se generó un ZIP privado temporal en `dist` con esa clave para probar el comportamiento en Kodi; no está versionado ni publicado y no es una credencial propia del proyecto.
+
+Se encontró `Palantiraddon/Repo`, que distribuye Palantir 3.2.0 de 2024: incluye un texto GPL v2 y archivos ofuscados. No se detectaron referencias literales a TMDB en la inspección estática, lo cual no prueba qué servicio utiliza; no se ejecutó el ZIP ni se copió código o recursos. Se desconoce la autenticidad del repositorio y si es la versión actual.
+
+## Configuración propia para pruebas
+
+Preparado empaquetado privado opcional desde `config.local.json`, excluido de Git, con prioridad para la clave configurada en Kodi. La compilación pública no incorpora este archivo. Pruebas automáticas verifican separación, prioridad, validación y permisos; la clave propia del usuario se ha verificado con consultas reales y sigue pendiente probar en el dispositivo.
+
+## Validación antes de publicar 0.3
+
+La clave propia configurada localmente respondió con 20 resultados en cada una de las cuatro categorías. El paquete público no la incorpora; el ZIP privado para el usuario sí. Pasan 26 pruebas automatizadas; la ejecución en Kodi/Fire TV sigue pendiente.

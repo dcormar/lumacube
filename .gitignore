@@ -7,3 +7,5 @@ accounts.json
 .env.*
 
 dist/
+
+config.local.json

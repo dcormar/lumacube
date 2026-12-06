@@ -13,7 +13,9 @@ import xbmcvfs
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'resources', 'lib'))
 from lumacube.engine import SearchEngine
-from lumacube.providers import KodiLibrary, TMDB
+from lumacube.providers import KodiLibrary, LibraryBrowse, LibraryEpisodes, TMDB
+from lumacube.catalog import CATEGORIES, category, parameters
+from lumacube.config import tmdb_key
 from lumacube.store import Store
 from lumacube.accounts import Secrets, Transport, AccountError, Cancelled, authenticate, account_status, trakt_watchlist
 
@@ -25,7 +27,7 @@ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
 os.makedirs(PROFILE, exist_ok=True)
 STORE = Store(os.path.join(PROFILE, 'lumacube.sqlite'))
 SECRETS = Secrets(PROFILE)
-TM = TMDB(ADDON.getSetting('tmdb_key'), ADDON.getSetting('language') or 'es-ES')
+TM = TMDB(tmdb_key(os.path.dirname(__file__), ADDON.getSetting('tmdb_key')), ADDON.getSetting('language') or 'es-ES')
 
 def number(key, default, low, high):
     try: return max(low, min(high, int(ADDON.getSetting(key))))
@@ -50,6 +52,9 @@ def add_item(item):
         li.setProperty('IsPlayable','true')
         target = url('play', data=encoded)
         folder = False
+    elif item.get('tvshowid') is not None:
+        target = url('library_episodes', tvshowid=str(item['tvshowid']))
+        folder = True
     else:
         target = url('sources', query=title)
         folder = True
@@ -87,6 +92,44 @@ def run_search(query, catalog=True):
         xbmc.log('[LumaCube] ' + json.dumps(report), xbmc.LOGINFO)
         if not TM.key and catalog: xbmcgui.Dialog().notification('LumaCube', 'Configura tu clave de TMDB para ampliar el catálogo')
     finally: dialog.close()
+
+def list_provider(provider, cache_key=None, add_next=None):
+    cached_rows = STORE.get(cache_key) if cache_key else None
+    if cached_rows is not None:
+        for item in cached_rows: add_item(item)
+        if add_next and len(cached_rows) >= 20: add_next()
+        return
+    dialog=xbmcgui.DialogProgress()
+    dialog.create('LumaCube', 'Cargando catálogo… Pulsa Atrás para cancelar')
+    monitor=xbmc.Monitor()
+    engine=SearchEngine([provider], STORE, 1, number('provider_timeout',4,1,60), number('global_timeout',8,1,120))
+    try:
+        rows, report=engine.search('', cancel=lambda: dialog.iscanceled() or monitor.abortRequested(), on_result=add_item)
+        if not report['cancelled'] and report['providers'].get(provider.id,{}).get('status') == 'ok':
+            if cache_key: STORE.put(cache_key, rows, number('cache_minutes',60,1,10080)*60)
+            if add_next and (getattr(provider, 'has_more', False) or (cache_key and len(rows) >= 20)): add_next()
+            if not rows: xbmcgui.Dialog().notification('LumaCube', 'No se encontraron títulos')
+        elif not report['cancelled']:
+            xbmcgui.Dialog().notification('LumaCube', 'No se pudo cargar el catálogo')
+    finally: dialog.close()
+
+def list_category(id_, page):
+    spec=category(id_)
+    if not TM.key:
+        if page == 1:
+            xbmcgui.Dialog().notification('LumaCube', 'Mostrando tu biblioteca de Kodi')
+        provider=LibraryBrowse(xbmc.executeJSONRPC,spec['kind'],page,id_)
+        # Local genre classification uses Kodi's own labels, not TMDB.
+        list_provider(provider, add_next=lambda: menu('Página siguiente', 'category', category=id_, page=str(page+1)))
+        return
+    class CategoryProvider:
+        id='tmdb_catalog'
+        def search(self, query, deadline, cancelled):
+            if cancelled.is_set(): return []
+            return TM.fetch(spec['path'],parameters(id_,page), deadline-__import__('time').monotonic())
+    def next_page():
+        if page < 500: menu('Página siguiente', 'category', category=id_, page=str(page+1))
+    list_provider(CategoryProvider(), 'category:%s:%s:%s' % (id_,page,TM.language), next_page)
 
 def account_task(service, operation):
     if service not in ('alldebrid', 'realdebrid', 'trakt'): return
@@ -150,8 +193,8 @@ def run():
     action = PARAM.get('action','home')
     if action == 'home':
         menu('Buscar películas y series', 'search')
-        menu('Películas populares', 'popular', kind='movie', page='1')
-        menu('Series populares', 'popular', kind='tv', page='1')
+        for id_, spec in CATEGORIES.items():
+            menu(spec['label'], 'category', category=id_, page='1')
         menu('Favoritos', 'saved', kind='favorite')
         menu('Historial', 'saved', kind='history')
         menu('Lista pendiente de Trakt', 'trakt_watchlist')
@@ -181,6 +224,14 @@ def run():
         query = xbmcgui.Dialog().input('Buscar películas y series')
         if query: run_search(query)
     elif action == 'sources': run_search(PARAM.get('query',''), catalog=False)
+    elif action == 'category':
+        id_ = PARAM.get('category','')
+        if id_ not in CATEGORIES: raise ValueError('Categoría desconocida')
+        try: page = max(1,min(500,int(PARAM.get('page','1'))))
+        except ValueError: page = 1
+        list_category(id_, page)
+    elif action == 'library_episodes':
+        list_provider(LibraryEpisodes(xbmc.executeJSONRPC, PARAM.get('tvshowid','')))
     elif action == 'popular':
         if not TM.key:
             xbmcgui.Dialog().ok('LumaCube', 'Configura una clave API de TMDB en Ajustes.')

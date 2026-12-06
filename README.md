@@ -1,4 +1,4 @@
-# LumaCube 0.2.0 — MVP experimental
+# LumaCube 0.3.0 — MVP experimental
 
 Complemento Python original para Kodi, diseñado para el mando y fuentes autorizadas. Busca en la biblioteca de vídeo indexada por Kodi y en el catálogo de TMDB. Permite reproducir archivos de la biblioteca, guardar favoritos, consultar el historial local de intentos y la lista pendiente de Trakt. Las cuentas AllDebrid y Real-Debrid pueden vincularse por PIN y consultar su estado; **todavía no se usan para resolver ni reproducir enlaces**.
 
@@ -19,6 +19,14 @@ La ubicación y nombres pueden variar ligeramente según la versión y el idioma
 - Los tokens y credenciales se guardan en `accounts.json` dentro del perfil privado del addon, con permisos `0600` cuando los permite el sistema. No se cifran y no van en los logs ni en GitHub. **Desconectar de este dispositivo** elimina las credenciales locales, no revoca la autorización en la web del servicio.
 - La lista pendiente de Trakt es de solo lectura; aún no hay sincronización del historial, scrobbling ni marcación de vistos.
 
+### Navegación por categorías
+
+El menú principal ofrece **Películas**, **Series**, **Dibujos y animación** y **Anime**. Con una clave TMDB, cada opción abre una lista de títulos y permite avanzar por páginas: las dos primeras muestran populares; Dibujos usa el género de animación para series y Anime filtra además series de origen japonés. Es una aproximación de metadatos: no equivale a manga impreso y puede haber omisiones. Las categorías pueden solaparse y las animaciones no son necesariamente infantiles.
+
+Sin clave TMDB se consulta la biblioteca ya indexada de Kodi. Las películas y series se pueden abrir desde ella; Dibujos usa las etiquetas de género de esa biblioteca, mientras Anime solo incluye títulos etiquetados con el género «anime». Las etiquetas y la cobertura dependen de la biblioteca. Las series locales abren su lista de hasta 500 episodios. El catálogo local muestra hasta 100 registros por página. No se muestran películas en las categorías de animación/anime de series en esta versión.
+
+TMDB exige identificar las consultas mediante una clave o token de aplicación. Esta versión no incorpora credenciales propias y por eso pide una clave v3 personal para sus listados en línea. Una futura versión podría usar una clave del propio proyecto, respetando las condiciones de TMDB; la clave identifica la aplicación y no permite reproducir las películas. El ZIP público no usa credenciales de otros complementos. Existe además un ZIP privado temporal de prueba en `dist` con la clave publicada en Alfa, generado a petición del usuario; no debe compartirse ni publicarse.
+
 ### Catálogo y biblioteca
 
 Para la biblioteca, indexa primero películas y series en Kodi. Las rutas de red son reproducibles si Kodi tiene acceso a ellas. Los resultados TMDB buscan el título en la biblioteca, sin resolver por ID ni navegar temporadas. TMDB proporciona metadatos, no licencias de reproducción. Para activar el catálogo introduce tu propia clave API v3 en Ajustes; permanece en el perfil de Kodi sin cifrar. Revisa las condiciones de TMDB, especialmente si el uso es comercial.
@@ -37,3 +45,7 @@ python3 -m unittest discover -s tests -v
 Objetivo de compatibilidad: Kodi 20/21 y Fire TV Cube, sin certificación ni pruebas físicas todavía. Una cancelación no puede terminar a la fuerza un hilo Python no cooperativo; Kodi y cada skin determinan cuándo se muestran resultados progresivos.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. <https://www.themoviedb.org>
+
+### Paquete privado con clave propia
+
+El archivo local `config.local.json` (ignorado por Git) contiene un objeto `{"tmdb_api_key": "..."}` con una clave API v3. El ejemplo sin datos está en `config.example.json`. Ejecuta `python3 scripts/build.py --config config.local.json` para generar un ZIP `-PRIVADO` con la clave incorporada. La configuración manual de Kodi prevalece sobre la incluida. La clave queda legible dentro de ese ZIP y en el dispositivo: no lo subas a GitHub ni lo compartas. La compilación normal y `scripts/build_repository.py` no incluyen el archivo privado.

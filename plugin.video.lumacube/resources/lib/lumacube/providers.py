@@ -39,6 +39,52 @@ class KodiLibrary:
                     rows.append({'title':x.get('title') or x.get('label',''), 'year':x.get('year',''), 'kind':kind, 'plot':x.get('plot',''), 'poster':x.get('thumbnail',''), 'url':x['file'], 'provider':'Biblioteca Kodi'})
         return rows
 
+class LibraryBrowse:
+    id = 'kodi_library_browse'
+    def __init__(self, rpc, kind, page=1, category=''):
+        self.rpc, self.kind, self.page, self.category = rpc, kind, page, category
+        self.has_more = False
+    def search(self, query, deadline, cancelled):
+        if cancelled.is_set(): return []
+        is_movie = self.kind == 'movie'
+        method = 'VideoLibrary.GetMovies' if is_movie else 'VideoLibrary.GetTVShows'
+        key = 'movies' if is_movie else 'tvshows'
+        params = {'properties':['title','year','plot','thumbnail','genre'] + (['file'] if is_movie else []),
+                  'sort':{'method':'title','order':'ascending'},
+                  'limits':{'start':(self.page-1)*100,'end':self.page*100}}
+        result = json.loads(self.rpc(json.dumps({'jsonrpc':'2.0','id':1,'method':method,'params':params})))
+        if result.get('error'): raise RuntimeError('Kodi JSON-RPC error')
+        rows = []
+        container = result.get('result',{})
+        entries = container.get(key,[])
+        limits = container.get('limits',{})
+        self.has_more = limits.get('end', self.page*100) < limits.get('total', 0)
+        for entry in entries:
+            genres = ' '.join(entry.get('genre') or []).casefold()
+            if self.category == 'cartoons' and not any(g in genres for g in ('animation','animación','animacion','anime')): continue
+            if self.category == 'anime' and 'anime' not in genres: continue
+            row={'title':entry.get('title') or entry.get('label',''), 'year':entry.get('year') or '',
+                 'kind':self.kind, 'plot':entry.get('plot',''), 'poster':entry.get('thumbnail',''), 'provider':'Biblioteca Kodi'}
+            if is_movie:
+                if not entry.get('file'): continue
+                row['url']=entry['file']
+            else: row['tvshowid']=entry['tvshowid']
+            rows.append(row)
+        return rows
+
+class LibraryEpisodes:
+    id = 'kodi_library_episodes'
+    def __init__(self, rpc, tvshowid): self.rpc, self.tvshowid = rpc, int(tvshowid)
+    def search(self, query, deadline, cancelled):
+        if cancelled.is_set(): return []
+        params={'tvshowid':self.tvshowid,'properties':['file','title','season','episode','plot','thumbnail'],
+                'sort':{'method':'episode','order':'ascending'}, 'limits':{'start':0,'end':500}}
+        result=json.loads(self.rpc(json.dumps({'jsonrpc':'2.0','id':1,'method':'VideoLibrary.GetEpisodes','params':params})))
+        if result.get('error'): raise RuntimeError('Kodi JSON-RPC error')
+        return [{'title':'%02dx%02d — %s' % (x.get('season',0),x.get('episode',0),x.get('title') or x.get('label','')),
+                 'kind':'episode','plot':x.get('plot',''),'poster':x.get('thumbnail',''), 'url':x['file'],
+                 'provider':'Biblioteca Kodi'} for x in result.get('result',{}).get('episodes',[]) if x.get('file')]
+
 class Simulated:
     def __init__(self, id_, delay, rows=None, fail=False, cooperative=True):
         self.id,self.delay,self.rows,self.fail,self.cooperative=id_,delay,rows or [],fail,cooperative
